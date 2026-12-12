@@ -64,22 +64,32 @@ app.use(express.json({ limit: "10mb" }));
 // DATABASE
 // =========================
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL is missing");
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl) {
+  console.error("DATABASE_URL is missing");
 }
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: {
-    rejectUnauthorized: false,
-  },
-});
+const pool = databaseUrl
+  ? new Pool({
+      connectionString: databaseUrl,
+      ssl: {
+        rejectUnauthorized: false,
+      },
+    })
+  : null;
 
-pool.on("error", (error) => {
-  console.error("PostgreSQL pool error:", error);
-});
+if (pool) {
+  pool.on("error", (error) => {
+    console.error("PostgreSQL pool error:", error);
+  });
+}
 
 const initDb = async () => {
+  if (!pool) {
+    throw new Error("DATABASE_URL is missing");
+  }
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS messages (
       id SERIAL PRIMARY KEY,
