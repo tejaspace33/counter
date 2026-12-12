@@ -44,9 +44,8 @@ function Chat({ onLogout }) {
   const cameraInputRef = useRef(null);
   const socketRef = useRef(null);
 
-  const socketURL =
-    process.env.REACT_APP_SOCKET_URL ||
-    "http://localhost:3001";
+ 
+const socketURL = "/api/socket-io";
 
   
   /* =========================
@@ -110,12 +109,14 @@ function Chat({ onLogout }) {
   useEffect(() => {
     if (!currentUser) return;
 
-    const socket = io(socketURL, {
-      transports: ["polling"],
-      reconnection: true,
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1000,
-    });
+    const socket = io(window.location.origin, {
+  path: "/api/socket-io/socket.io",
+  transports: ["websocket"],
+  reconnection: true,
+  reconnectionAttempts: Infinity,
+  reconnectionDelay: 1000,
+  reconnectionDelayMax: 30000,
+});
 
     socketRef.current = socket;
 
@@ -276,19 +277,20 @@ socket.on("messageSeen", ({ messageId }) => {
     setClearing(true);
 
     try {
-      const response = await fetch(
-        `${socketURL}/clear-room`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-          body: JSON.stringify({
-            room: currentUser.roomId,
-          }),
-        }
-      );
+      
+const response = await fetch(
+  `${socketURL}/clear-room`,
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      room: currentUser.roomId,
+    }),
+  }
+);
+
 
       if (!response.ok) {
         throw new Error(
