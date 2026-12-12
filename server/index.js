@@ -1,5 +1,4 @@
-﻿
-const express = require("express");
+﻿const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 const { Pool } = require("pg");
@@ -16,8 +15,15 @@ const SOCKET_PATH = `${API_PREFIX}/socket.io`;
 
 const allowedOrigins = (process.env.FRONTEND_ORIGIN || "")
   .split(",")
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/$/, ""))
   .filter(Boolean);
+
+const isOriginAllowed = (origin) => {
+  if (!origin) return true;
+  if (allowedOrigins.length === 0) return true;
+
+  return allowedOrigins.includes(origin.replace(/\/$/, ""));
+};
 
 // =========================
 // CORS
@@ -26,29 +32,13 @@ const allowedOrigins = (process.env.FRONTEND_ORIGIN || "")
 app.use((req, res, next) => {
   const origin = req.headers.origin;
 
-  if (
-    !origin ||
-    allowedOrigins.includes(origin)
-  ) {
-    if (origin) {
-      res.header("Access-Control-Allow-Origin", origin);
-    }
+  if (isOriginAllowed(origin) && origin) {
+    res.header("Access-Control-Allow-Origin", origin);
   }
 
-  res.header(
-    "Access-Control-Allow-Methods",
-    "GET,POST,OPTIONS"
-  );
-
-  res.header(
-    "Access-Control-Allow-Headers",
-    "Content-Type,Authorization"
-  );
-
-  res.header(
-    "Access-Control-Allow-Credentials",
-    "true"
-  );
+  res.header("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type,Authorization");
+  res.header("Access-Control-Allow-Credentials", "true");
 
   if (req.method === "OPTIONS") {
     return res.sendStatus(204);
@@ -130,7 +120,9 @@ const io = new Server(server, {
   path: SOCKET_PATH,
 
   cors: {
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      callback(null, isOriginAllowed(origin));
+    },
     methods: ["GET", "POST"],
     credentials: true,
   },
@@ -512,8 +504,14 @@ app.get("/health", async (req, res) => {
   }
 });
 
-// =========================
-// EXPORT SERVER FOR VERCEL
-// =========================
+// Start directly when running outside a serverless function.
+if (require.main === module) {
+  const PORT = process.env.PORT || 3001;
 
+  server.listen(PORT, () => {
+    console.log(`Server listening on port ${PORT}`);
+  });
+}
+
+// EXPORT SERVER FOR VERCEL
 module.exports = server;

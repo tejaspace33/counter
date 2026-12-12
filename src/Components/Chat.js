@@ -45,9 +45,12 @@ function Chat({ onLogout }) {
   const socketRef = useRef(null);
 
  
-const socketURL = "/api/socket-io";
+  const socketURL = (process.env.REACT_APP_SOCKET_URL || window.location.origin)
+    .trim()
+    .replace(/\/$/, "");
 
-  
+  const socketPath = "/api/socket-io/socket.io";
+
   /* =========================
      AUTO SCROLL
   ========================= */
@@ -109,14 +112,14 @@ const socketURL = "/api/socket-io";
   useEffect(() => {
     if (!currentUser) return;
 
-    const socket = io(window.location.origin, {
-  path: "/api/socket-io/socket.io",
-  transports: ["websocket"],
-  reconnection: true,
-  reconnectionAttempts: Infinity,
-  reconnectionDelay: 1000,
-  reconnectionDelayMax: 30000,
-});
+    const socket = io(socketURL, {
+      path: socketPath,
+      transports: ["websocket"],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 30000,
+    });
 
     socketRef.current = socket;
 
@@ -279,17 +282,17 @@ socket.on("messageSeen", ({ messageId }) => {
     try {
       
 const response = await fetch(
-  `${socketURL}/clear-room`,
-  {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      room: currentUser.roomId,
-    }),
-  }
-);
+      `${socketURL}/api/socket-io/clear-room`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          room: currentUser.roomId,
+        }),
+      }
+    );
 
 
       if (!response.ok) {
