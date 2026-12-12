@@ -1,0 +1,9 @@
+
+{
+  "version": 2,
+  "functions": {
+    "api/socket-io/[...path].js": {
+      "maxDuration": 60
+    }
+  }
+}
